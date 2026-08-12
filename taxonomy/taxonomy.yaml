@@ -1,5 +1,6 @@
 version: 0.1.0
 status: provisional_evidence_gated
+last_mining_pass: 3
 scope:
   included: "Independent public dbt, Airflow, Dagster, or plain-SQL ETL repositories. A qualifying instance requires a direct GitHub URL plus a visible issue/PR/commit description; a full-diff instance additionally requires the diff to have been viewed."
   excluded: "DataForge and researcher-authored pipelines; inferred examples; inaccessible or non-ETL leads."
@@ -14,6 +15,7 @@ categories:
     code_signature: "INSERT INTO target SELECT ... | append write with no key-based anti-join/MERGE/ON CONFLICT; retry or overlapping-run path lacks mutual exclusion."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "supplement_with_synthetic_example"
     evidence_file: evidence/01-non-idempotent-writes/evidence.md
   - code: BPT
     name: Ambiguous backfill partition targeting
@@ -21,6 +23,7 @@ categories:
     code_signature: "MAX(partition_date|event_date) used to derive a write predicate in a backfill path; absence of explicit partition/run-date parameter."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "supplement_with_synthetic_example"
     evidence_file: evidence/02-backfill-partition/evidence.md
   - code: TCD
     name: Silent type-coercion drift
@@ -28,6 +31,7 @@ categories:
     code_signature: "comparison/join/union/insert between unlike types with no explicit CAST and no post-conversion type/value assertion."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "supplement_with_synthetic_example"
     evidence_file: evidence/03-type-coercion-drift/evidence.md
   - code: CDR
     name: Downstream column drop or rename drift
@@ -35,6 +39,7 @@ categories:
     code_signature: "SELECT * or positional INSERT/UNION across evolving sources; downstream reference has no declared schema contract or column-presence assertion."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "supplement_with_synthetic_example"
     evidence_file: evidence/04-column-drop-rename/evidence.md
   - code: SCD
     name: SCD boundary or versioning error
@@ -42,6 +47,7 @@ categories:
     code_signature: "LEAD/LAG or self-join populates valid_to/valid_from without deterministic key-and-time ordering, interval invariant checks, or a single captured load timestamp."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "supplement_with_synthetic_example"
     evidence_file: evidence/05-scd-boundary-errors/evidence.md
   - code: TGR
     name: Reload state-reset omission
@@ -49,6 +55,7 @@ categories:
     code_signature: "full source SELECT followed by INSERT/append write; no DELETE/TRUNCATE/CREATE OR REPLACE/swap in same materialization boundary."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "merge_into_NIW"
     evidence_file: evidence/06-missing-truncate-guard/evidence.md
   - code: DSH
     name: Dynamic SQL or stored-procedure re-execution hazard
@@ -56,6 +63,7 @@ categories:
     code_signature: "EXECUTE IMMEDIATE/EXEC()/format-built DML with interpolated identifier or predicate and no idempotent operation or recorded execution key."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "merge_into_NIW"
     evidence_file: evidence/07-dynamic-sql-hazards/evidence.md
   - code: JTM
     name: Schema-evolution join/type mismatch
@@ -63,6 +71,7 @@ categories:
     code_signature: "JOIN equality on differing inferred types, implicit casts, or transformed keys; no key type/uniqueness/cardinality assertion."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "merge_into_TCD"
     evidence_file: evidence/08-join-type-mismatches/evidence.md
   - code: NHD
     name: Null-handling semantic drift
@@ -70,6 +79,7 @@ categories:
     code_signature: "COALESCE/IFNULL/NVL/CASE default in persisted projection without null-rate, source-presence, or value-domain assertion."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "supplement_with_synthetic_example"
     evidence_file: evidence/09-null-handling-drift/evidence.md
   - code: WCE
     name: Incremental watermark or cursor window error
@@ -77,4 +87,5 @@ categories:
     code_signature: "WHERE updated_at > MAX(cursor) or >= cursor without tie-breaker/deduplication; cursor advances outside the successful-write transaction."
     evidence_strength: WEAK
     qualifying_instances: 0
+    recommendation: "supplement_with_synthetic_example"
     evidence_file: evidence/10-watermark-cursor-errors/evidence.md

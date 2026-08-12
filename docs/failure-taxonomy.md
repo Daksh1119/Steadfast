@@ -142,3 +142,22 @@ Platform searched: public GitHub pages through a web search interface; commit/PR
 ## Categories requiring more evidence or removal
 
 All ten remain WEAK. NIW, BPT, TCD, CDR, SCD, TGR, DSH, JTM, NHD, and WCE require two qualifying examples each before a paper can claim they are a verified real-world taxonomy. TGR, DSH, and NHD have no even partially related retained lead in this pass and should be searched first before retaining them.
+
+## Pass 3: redirected mining conclusion (2026-08-12)
+
+This pass deliberately excluded dbt, Airflow, Dagster, Spark, Delta, Trino, Airbyte, Hudi, and equivalent data-infrastructure repositories as primary sources. It searched for real downstream dbt projects, pipeline/DAG code, commit-oriented terms, and engineering writeups. No accepted instance was added: every retained lead was either generic guidance, controlled illustrative data, a framework result, or an explicitly detected failure. The strongest redirected lead was the public [Apache Fineract Business Intelligence](https://github.com/apache/fineract-business-intelligence) dbt/ETL project: its README explicitly says that a prior incremental run can leave duplicates, but the condition is caught by a dbt uniqueness test and therefore does not satisfy the paper's silent-bug gate.
+
+| Code | Final evidence strength | Recommendation | Rationale |
+| --- | --- | --- | --- |
+| NIW | WEAK (0) | Supplement with a synthetic example | A real downstream project yielded only a detected duplicate condition; a controlled injected append/retry case can evaluate the intended static signature without claiming a real silent incident. |
+| BPT | WEAK (0) | Supplement with a synthetic example | Wrong-partition risk is documented operationally, but no inspectable real incident diff was found. |
+| TCD | WEAK (0) | Supplement with a synthetic example | No downstream implicit-cast regression with a complete, inspectable before/after was found. |
+| CDR | WEAK (0) | Supplement with a synthetic example | Rename risk appears in generic migration guidance, not in a qualifying incident artifact. |
+| SCD | WEAK (0) | Supplement with a synthetic example | Available interval examples were deliberately constructed teaching cases. |
+| TGR | WEAK (0) | Merge into NIW | Reload-reset omission is a full-reload mechanism for the same repeated-write symptom; no independent evidence supports it as a distinct category. |
+| DSH | WEAK (0) | Merge into NIW | Dynamic construction affects analyzability, but its failure effect is repeated unsafe mutation; no distinct incident evidence was found. |
+| JTM | WEAK (0) | Merge into TCD | Join-key type evolution is a relational subcase of type-semantic drift; no distinct downstream incident was found. |
+| NHD | WEAK (0) | Supplement with a synthetic example | The null-default semantic pattern remains independently meaningful, but this pass found no auditable real incident. |
+| WCE | WEAK (0) | Supplement with a synthetic example | Instructional examples describe the pattern but do not establish a real, inspectable cursor incident. |
+
+The recommended synthetic examples must be clearly labeled **SYNTHETIC**, must be injected only into a clean independent open-source pipeline (never DataForge), and must retain the upstream project's license/provenance plus a minimal test proving the bad behavior before the analyzer rule is evaluated. They are suitable for rule evaluation, not for claims about real-world prevalence.
