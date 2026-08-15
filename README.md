@@ -4,7 +4,7 @@ This repository supports a proposed DEEM 2027 / DBTest short paper on pre-execut
 
 ## Status
 
-Phase 1 is retained in `Literature Surveys/` (the original workspace did not contain the filenames shown in the requested target layout). Phase 2 is initialized with a deliberately conservative, evidence-gated taxonomy. The first search pass found several real GitHub reports, but **no draft category yet has two independently verified, in-scope code/diff instances**. Consequently, `taxonomy.yaml` marks every candidate `WEAK` and the human-readable report distinguishes excluded leads from accepted evidence. No self-authored DataForge code was used.
+Phase 1 is retained in `Literature Surveys/` (the original workspace did not contain the filenames shown in the requested target layout). Phase 2 has a deliberately conservative, evidence-gated **seven-category consolidated taxonomy**. Three public-evidence passes found no qualifying silent-bug instances, so every category remains `WEAK`; excluded leads are separate from accepted evidence. The taxonomy also contains clearly labeled, non-evidentiary synthetic illustrations based on a pinned commit of an independent public pipeline. No self-authored DataForge code was used.
 
 ## Layout
 

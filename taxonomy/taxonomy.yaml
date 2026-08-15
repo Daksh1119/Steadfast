@@ -1,91 +1,126 @@
-version: 0.1.0
+version: 0.2.0
 status: provisional_evidence_gated
 last_mining_pass: 3
+taxonomy_status: "Seven-category consolidated taxonomy; synthetic illustrations are non-evidentiary and do not change evidence strength."
 scope:
-  included: "Independent public dbt, Airflow, Dagster, or plain-SQL ETL repositories. A qualifying instance requires a direct GitHub URL plus a visible issue/PR/commit description; a full-diff instance additionally requires the diff to have been viewed."
-  excluded: "DataForge and researcher-authored pipelines; inferred examples; inaccessible or non-ETL leads."
+  mined_evidence: "Independent public dbt, Airflow, Dagster, or plain-SQL ETL repositories. A qualifying instance requires a direct GitHub URL plus a viewed diff or sufficiently complete viewed before/after description."
+  synthetic_illustrations: "Deliberately injected, minimally changed examples based on a pinned clean commit of an independent public pipeline. They illustrate constructibility of a code signature only; they are not real incidents or prevalence evidence."
+  excluded: "DataForge and researcher-authored pipelines; inferred examples; inaccessible or non-ETL leads; framework/tool repositories as primary incident sources."
 evidence_scale:
-  STRONG: "3 or more qualifying instances"
-  MODERATE: "2 qualifying instances"
-  WEAK: "0 or 1 qualifying instances; not validated for the paper's final taxonomy"
+  STRONG: "3 or more qualifying mined instances"
+  MODERATE: "2 qualifying mined instances"
+  WEAK: "0 or 1 qualifying mined instances; not validated for a real-world prevalence claim"
+synthetic_host:
+  label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+  repository: "https://github.com/apache/fineract-business-intelligence"
+  baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+  baseline_url: "https://github.com/apache/fineract-business-intelligence/tree/2a609fe8f7934cdd403b07cde0815f988b36af3a"
+  host_rationale: "Independent public downstream PostgreSQL/dbt analytics pipeline with pre-existing incremental models, schema-evolution settings, event history, and watermark extraction. The host repository was inspected but never modified."
 categories:
   - code: NIW
     name: Non-idempotent write or re-execution
-    definition: "A write path can process an already-processed logical batch again without a uniqueness, replace, merge, or transaction boundary that makes the repeated effect safe."
-    code_signature: "INSERT INTO target SELECT ... | append write with no key-based anti-join/MERGE/ON CONFLICT; retry or overlapping-run path lacks mutual exclusion."
+    absorbed_categories: [TGR, DSH]
+    definition: "A write path can process an already-processed logical batch again without a uniqueness, replace, merge, or transaction boundary that makes the repeated effect safe. This includes full-reload state-reset omissions and dynamic re-execution whose resolved write lacks that guard."
+    code_signature: "Incremental or retryable INSERT/append write with no key-based anti-join, MERGE, ON CONFLICT, replace, delete-and-insert, or transactionally coupled execution key."
     evidence_strength: WEAK
     qualifying_instances: 0
-    recommendation: "supplement_with_synthetic_example"
-    evidence_file: evidence/01-non-idempotent-writes/evidence.md
+    recommendation: "synthetic_illustration_only"
+    evidence_files: [evidence/01-non-idempotent-writes/evidence.md, evidence/06-missing-truncate-guard/evidence.md, evidence/07-dynamic-sql-hazards/evidence.md]
+    synthetic_examples:
+      - label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+        host_repo: "https://github.com/apache/fineract-business-intelligence"
+        baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+        file: "dbt/models/marts/facts/fact_delinquency_event.sql"
+        description: "Remove the model's unique_key so dbt's incremental materialization can append a repeated event batch."
+        host_safeguard: "The host declares a unique test for delinquency_event_key; duplicate output would be detected when that test runs."
   - code: BPT
     name: Ambiguous backfill partition targeting
-    definition: "Backfill target selection derives a partition or date boundary from mutable current state rather than explicit run parameters, allowing a historical run to target the wrong partition."
-    code_signature: "MAX(partition_date|event_date) used to derive a write predicate in a backfill path; absence of explicit partition/run-date parameter."
+    definition: "A backfill target derives its partition or date boundary from mutable current target state instead of an explicit run parameter, allowing a historical invocation to select the wrong slice."
+    code_signature: "MAX(partition_date|event_date) selects the only write/read slice in a backfill-capable path, with no explicit partition/run-date parameter or bounded backfill predicate."
     evidence_strength: WEAK
     qualifying_instances: 0
-    recommendation: "supplement_with_synthetic_example"
-    evidence_file: evidence/02-backfill-partition/evidence.md
+    recommendation: "synthetic_illustration_only"
+    evidence_files: [evidence/02-backfill-partition/evidence.md]
+    synthetic_examples:
+      - label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+        host_repo: "https://github.com/apache/fineract-business-intelligence"
+        baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+        file: "dbt/models/marts/facts/fact_loan_snapshot.sql"
+        description: "Replace the bounded lookback predicate with equality to MAX(snapshot_date), making reruns/backfills select mutable target state rather than an explicit requested partition."
+        host_safeguard: "The inspected dbt tests validate the latest snapshot but do not assert requested historical partition coverage."
   - code: TCD
     name: Silent type-coercion drift
-    definition: "A pipeline relies on implicit conversion whose result or comparison semantics can change with a source, engine, or schema version without an assertion over the converted value."
-    code_signature: "comparison/join/union/insert between unlike types with no explicit CAST and no post-conversion type/value assertion."
+    absorbed_categories: [JTM]
+    definition: "A pipeline lets a source, engine, or schema version change the type or comparison semantics of a persisted value without an explicit normalization and an assertion over the converted result. This includes join-key representation drift."
+    code_signature: "Persisted projection, comparison, join, union, or insert exposes an upstream inferred type or relies on an implicit conversion, with no explicit CAST/type contract and no post-conversion value assertion."
     evidence_strength: WEAK
     qualifying_instances: 0
-    recommendation: "supplement_with_synthetic_example"
-    evidence_file: evidence/03-type-coercion-drift/evidence.md
+    recommendation: "synthetic_illustration_only"
+    evidence_files: [evidence/03-type-coercion-drift/evidence.md, evidence/08-join-type-mismatches/evidence.md]
+    synthetic_examples:
+      - label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+        host_repo: "https://github.com/apache/fineract-business-intelligence"
+        baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+        file: "dbt/models/marts/facts/fact_loan_snapshot.sql"
+        description: "Remove the explicit bigint cast from date_key, allowing a source/adapter type change to propagate into the persisted incremental fact without a type assertion."
+        host_safeguard: "The inspected model metadata tests date_key uniqueness but does not assert its SQL type or cross-model comparison semantics."
   - code: CDR
     name: Downstream column drop or rename drift
-    definition: "An upstream schema removes or renames a field while downstream SQL still depends on its old semantic identity; the risk is greatest where expansion, permissive ingestion, or positional mapping hides the change."
-    code_signature: "SELECT * or positional INSERT/UNION across evolving sources; downstream reference has no declared schema contract or column-presence assertion."
+    definition: "An upstream schema removes or renames a field while a downstream persisted relation continues with an obsolete or stale column shape because schema evolution is permissive and no contract asserts the expected fields."
+    code_signature: "Evolving incremental model uses permissive append-only schema evolution or SELECT-star/positional projection, with no declared column-presence/schema contract."
     evidence_strength: WEAK
     qualifying_instances: 0
-    recommendation: "supplement_with_synthetic_example"
-    evidence_file: evidence/04-column-drop-rename/evidence.md
+    recommendation: "synthetic_illustration_only"
+    evidence_files: [evidence/04-column-drop-rename/evidence.md]
+    synthetic_examples:
+      - label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+        host_repo: "https://github.com/apache/fineract-business-intelligence"
+        baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+        file: "dbt/models/marts/facts/fact_loan_snapshot.sql"
+        description: "Downgrade sync_all_columns to append_new_columns so a source rename/drop can leave the target with a stale shape while the model remains runnable."
+        host_safeguard: "No inspected host test compares the materialized target schema with the compiled model schema."
   - code: SCD
     name: SCD boundary or versioning error
-    definition: "Slowly changing dimension logic produces overlapping, gapped, non-monotonic, or incorrectly-current validity intervals for a business key."
-    code_signature: "LEAD/LAG or self-join populates valid_to/valid_from without deterministic key-and-time ordering, interval invariant checks, or a single captured load timestamp."
+    definition: "Versioned/event-history logic produces overlapping, gapped, non-monotonic, or incorrectly-current state for a business key because boundary selection is not deterministic or validity invariants are absent."
+    code_signature: "LEAD, LAG, or self-join derives predecessor/successor or valid-to state without deterministic business-key-plus-time ordering, interval assertions, or one captured load timestamp."
     evidence_strength: WEAK
     qualifying_instances: 0
-    recommendation: "supplement_with_synthetic_example"
-    evidence_file: evidence/05-scd-boundary-errors/evidence.md
-  - code: TGR
-    name: Reload state-reset omission
-    definition: "A full-refresh/reload flow writes a replacement data set without proving that old target rows are deleted, truncated, atomically replaced, or otherwise made unreachable."
-    code_signature: "full source SELECT followed by INSERT/append write; no DELETE/TRUNCATE/CREATE OR REPLACE/swap in same materialization boundary."
-    evidence_strength: WEAK
-    qualifying_instances: 0
-    recommendation: "merge_into_NIW"
-    evidence_file: evidence/06-missing-truncate-guard/evidence.md
-  - code: DSH
-    name: Dynamic SQL or stored-procedure re-execution hazard
-    definition: "A dynamically constructed statement or procedure may mutate state again on retry because its target, predicate, or guard cannot be resolved and checked statically."
-    code_signature: "EXECUTE IMMEDIATE/EXEC()/format-built DML with interpolated identifier or predicate and no idempotent operation or recorded execution key."
-    evidence_strength: WEAK
-    qualifying_instances: 0
-    recommendation: "merge_into_NIW"
-    evidence_file: evidence/07-dynamic-sql-hazards/evidence.md
-  - code: JTM
-    name: Schema-evolution join/type mismatch
-    definition: "A join remains executable after a key type or representation evolves, but comparison semantics cause incorrect matches, nonmatches, or cardinality changes."
-    code_signature: "JOIN equality on differing inferred types, implicit casts, or transformed keys; no key type/uniqueness/cardinality assertion."
-    evidence_strength: WEAK
-    qualifying_instances: 0
-    recommendation: "merge_into_TCD"
-    evidence_file: evidence/08-join-type-mismatches/evidence.md
+    recommendation: "synthetic_illustration_only"
+    evidence_files: [evidence/05-scd-boundary-errors/evidence.md]
+    synthetic_examples:
+      - label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+        host_repo: "https://github.com/apache/fineract-business-intelligence"
+        baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+        file: "dbt/models/marts/facts/fact_delinquency_event.sql"
+        description: "Remove delinquency_event_id from tied-date LAG orderings, making predecessor buckets nondeterministic for same-day events."
+        host_safeguard: "No inspected host test asserts deterministic previous-bucket assignment for same-date event ties."
   - code: NHD
     name: Null-handling semantic drift
-    definition: "Defaulting or null-substitution logic changes the meaning of missing values after a source/schema/version change without a test that distinguishes missing, null, and defaulted values."
-    code_signature: "COALESCE/IFNULL/NVL/CASE default in persisted projection without null-rate, source-presence, or value-domain assertion."
+    definition: "Defaulting or null-substitution logic changes the meaning of a missing source value without a test that distinguishes missing, null, and defaulted output values."
+    code_signature: "COALESCE, IFNULL, NVL, or CASE default in a persisted projection lacks a source-presence/null-rate/value-domain assertion that protects the semantic distinction."
     evidence_strength: WEAK
     qualifying_instances: 0
-    recommendation: "supplement_with_synthetic_example"
-    evidence_file: evidence/09-null-handling-drift/evidence.md
+    recommendation: "synthetic_illustration_only"
+    evidence_files: [evidence/09-null-handling-drift/evidence.md]
+    synthetic_examples:
+      - label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+        host_repo: "https://github.com/apache/fineract-business-intelligence"
+        baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+        file: "dbt/models/staging/stg_m_client.sql"
+        description: "Map missing date_of_birth to a valid age band rather than Unknown, silently converting absence into demographic data."
+        host_safeguard: "The accepted-values test allows both Unknown and 18-24, so it does not distinguish missing date_of_birth from a genuine 18-24 value."
   - code: WCE
     name: Incremental watermark or cursor window error
     definition: "An incremental extraction or load derives its next window from an unsafe cursor or watermark and can omit or repeat boundary records after retries, ties, late arrivals, or partial completion."
-    code_signature: "WHERE updated_at > MAX(cursor) or >= cursor without tie-breaker/deduplication; cursor advances outside the successful-write transaction."
+    code_signature: "Strict/non-strict cursor predicate lacks the matching tie-breaker/deduplication rule, or cursor advancement is outside the successful-write transaction."
     evidence_strength: WEAK
     qualifying_instances: 0
-    recommendation: "supplement_with_synthetic_example"
-    evidence_file: evidence/10-watermark-cursor-errors/evidence.md
+    recommendation: "synthetic_illustration_only"
+    evidence_files: [evidence/10-watermark-cursor-errors/evidence.md]
+    synthetic_examples:
+      - label: "SYNTHETIC / INJECTED — NOT MINED EVIDENCE"
+        host_repo: "https://github.com/apache/fineract-business-intelligence"
+        baseline_commit: "2a609fe8f7934cdd403b07cde0815f988b36af3a"
+        file: "extractor/extractor.py"
+        description: "Change the inclusive cursor predicate from >= to >, skipping records tied exactly to the stored watermark."
+        host_safeguard: "The host's test_incremental_query_binds_the_watermark_as_a_parameter asserts >= and would fail; the safeguard is retained, not removed."
